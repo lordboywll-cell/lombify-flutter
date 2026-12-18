@@ -3,6 +3,8 @@
 Aplikasi Flutter untuk mencari lomba, membentuk tim lomba (Team Matching), mengajukan bimbingan ke mentor, dan mengelola data lomba, mentor, mahasiswa, serta pengumuman.
 Tugas besar mata kuliah DPBB (Assessment 3).
 
+Repositori: https://github.com/lordboywll-cell/lombify-flutter
+
 ## Fitur
 
 - Login dengan tiga role: admin, mahasiswa, dan mentor.
@@ -13,11 +15,11 @@ Tugas besar mata kuliah DPBB (Assessment 3).
 
 ## Anggota Kelompok dan Pembagian Tugas
 
-| Nama | Peran | Fitur / halaman yang dipegang |
-|---|---|---|
-| Marcel Agustinus Hutahaean | Ketua / integrator | CRUD Manajemen Lomba (admin), CRUD Notifikasi / pengumuman (admin), Beranda dan Detail Lomba, Login dan Splash |
-| Angel Junifa | Pengembang koneksi HTTP dan model data | CRUD Manajemen Mentor (admin), CRUD Manajemen Mahasiswa (admin), Cari Rekan Tim (REST API, tab Daftar dan Galeri), Detail Rekan |
-| Nevi Suryani | Pengembang UI dan layout, penguji dan penyusun dokumentasi | CRUD Team Matching (daftar, form tim), CRUD Pengajuan Bimbingan ke Mentor (mahasiswa) plus halaman mentor buat Terima/Tolak, Dashboard admin |
+| Nama | NIM | Peran | Fitur / halaman yang dipegang |
+|---|---|---|---|
+| Marcel Agustinus Hutahaean | 607012500076 | Ketua / integrator | CRUD Manajemen Lomba (admin), CRUD Notifikasi / pengumuman (admin), Beranda dan Detail Lomba, Login dan Splash |
+| Angel Junifa | 607012500014 | Pengembang koneksi HTTP dan model data | CRUD Manajemen Mentor (admin), CRUD Manajemen Mahasiswa (admin), Cari Rekan Tim (REST API, tab Daftar dan Galeri), Detail Rekan |
+| Nevi Suryani | 607012500008 | Pengembang UI dan layout, penguji dan penyusun dokumentasi | CRUD Team Matching (daftar, form tim), CRUD Pengajuan Bimbingan ke Mentor (mahasiswa) plus halaman mentor buat Terima/Tolak, Dashboard admin |
 
 Sesuai revisi dosen, tiap anggota pegang 2 CRUD. Rinciannya ada di `docs/checklist-tubes-dpbb.md` bagian "Revisi: 2 CRUD per orang".
 
