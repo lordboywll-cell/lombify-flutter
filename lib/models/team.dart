@@ -1,0 +1,50 @@
+/// Data tim untuk Team Matching (CRUD 2).
+/// Objek ini punya List di dalamnya (kebutuhanSkill) -> struktur bersarang.
+class Team {
+  const Team({
+    required this.id,
+    required this.userId,
+    required this.ownerName,
+    required this.namaTeam,
+    required this.bidang,
+    required this.kebutuhanSkill,
+    required this.deskripsi,
+  });
+
+  final int id;
+  final int userId;
+  final String ownerName;
+  final String namaTeam;
+  final String bidang;
+  final List<String> kebutuhanSkill;
+  final String deskripsi;
+
+  Team copyWith({
+    int? id,
+    int? userId,
+    String? ownerName,
+    String? namaTeam,
+    String? bidang,
+    List<String>? kebutuhanSkill,
+    String? deskripsi,
+  }) {
+    return Team(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      ownerName: ownerName ?? this.ownerName,
+      namaTeam: namaTeam ?? this.namaTeam,
+      bidang: bidang ?? this.bidang,
+      kebutuhanSkill: kebutuhanSkill ?? this.kebutuhanSkill,
+      deskripsi: deskripsi ?? this.deskripsi,
+    );
+  }
+
+  /// "Vue.js, Tailwind CSS, Figma" -> ['Vue.js', 'Tailwind CSS', 'Figma']
+  static List<String> parseSkills(String raw) {
+    return raw
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+  }
+}
