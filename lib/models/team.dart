@@ -1,3 +1,5 @@
+import 'json_util.dart';
+
 /// Data tim untuk Team Matching (CRUD 2).
 /// Objek ini punya List di dalamnya (kebutuhanSkill) -> struktur bersarang.
 class Team {
@@ -18,6 +20,28 @@ class Team {
   final String bidang;
   final List<String> kebutuhanSkill;
   final String deskripsi;
+
+  /// Dari /api/team. Nama pemilik diambil dari relasi user.
+  factory Team.fromJson(Map<String, dynamic> json) {
+    final user = json['user'];
+    return Team(
+      id: bacaInt(json['id']),
+      userId: bacaInt(json['user_id']),
+      ownerName: user is Map<String, dynamic> ? bacaTeks(user['name']) : '-',
+      namaTeam: bacaTeks(json['nama_team']),
+      bidang: bacaTeks(json['bidang']),
+      kebutuhanSkill: parseSkills(bacaTeks(json['kebutuhan_skill'])),
+      deskripsi: bacaTeks(json['deskripsi']),
+    );
+  }
+
+  /// Body untuk POST/PUT /api/team. Pemilik ditentukan server dari token.
+  Map<String, dynamic> toJson() => {
+    'nama_team': namaTeam,
+    'bidang': bidang,
+    'kebutuhan_skill': kebutuhanSkill.join(', '),
+    'deskripsi': deskripsi,
+  };
 
   Team copyWith({
     int? id,

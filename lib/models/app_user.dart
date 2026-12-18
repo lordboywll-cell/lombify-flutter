@@ -1,4 +1,6 @@
-/// User aplikasi (sama seperti tabel users di PABW, tanpa data sensitif).
+import 'json_util.dart';
+
+/// User aplikasi (tabel users di PABW, tanpa data sensitif).
 /// User dengan role mahasiswa dikelola admin di Manajemen Mahasiswa (CRUD 5).
 /// User dengan role mentor nyambung ke satu data Mentor lewat [mentorId].
 class AppUser {
@@ -29,6 +31,29 @@ class AppUser {
   bool get isAdmin => role == 'admin';
   bool get isMahasiswa => role == 'mahasiswa';
   bool get isMentor => role == 'mentor';
+
+  /// Dari /api/login, /api/me, dan /api/mahasiswa.
+  /// Endpoint mahasiswa tidak mengirim role, jadi bawaannya 'mahasiswa'.
+  factory AppUser.fromJson(Map<String, dynamic> json) {
+    final role = json['role'];
+    return AppUser(
+      id: bacaInt(json['id']),
+      name: bacaTeks(json['name']),
+      email: bacaTeks(json['email']),
+      role: role is String && role.isNotEmpty ? role : 'mahasiswa',
+      nim: bacaTeks(json['nim']),
+      prodi: bacaTeks(json['prodi']),
+    );
+  }
+
+  /// Body untuk POST/PUT /api/mahasiswa. Password tidak dikirim, jadi
+  /// akun baru memakai password bawaan dari server (12345678).
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'email': email,
+    'nim': nim,
+    'prodi': prodi,
+  };
 
   AppUser copyWith({
     int? id,

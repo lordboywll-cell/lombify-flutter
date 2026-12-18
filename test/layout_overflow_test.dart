@@ -1,15 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lombify_app/models/app_user.dart';
-import 'package:lombify_app/models/lomba.dart';
-import 'package:lombify_app/models/mentor.dart';
-import 'package:lombify_app/models/notifikasi.dart';
-import 'package:lombify_app/models/pengajuan_bimbingan.dart';
-import 'package:lombify_app/models/team.dart';
 import 'package:lombify_app/services/data_store.dart';
 import 'package:lombify_app/utils/routes.dart';
 import 'package:lombify_app/widgets/mentor_card.dart';
 
+import 'fake_laravel.dart';
 import 'helpers.dart';
 
 const _admin = 'admin@lombify.com';
@@ -41,56 +36,31 @@ const _screens = <String, String?>{
 
 final _long = List.filled(30, 'Panjang sekali ').join(); // 450 karakter
 
-void _addLongData(DataStore store) {
-  store.saveLomba(Lomba(
-    id: 0,
-    namaLomba: _long,
-    kategori: _long,
-    deskripsi: _long,
-  ));
-  store.saveMentor(Mentor(id: 0, namaMentor: _long, spesialisasi: _long));
-  store.saveTeam(Team(
-    id: 0,
-    userId: 2,
-    ownerName: _long,
-    namaTeam: _long,
-    bidang: _long,
-    kebutuhanSkill: List.generate(12, (i) => 'Skill panjang nomor $i'),
-    deskripsi: _long,
-  ));
-  store.saveNotifikasi(Notifikasi(
-    id: 0,
-    judul: _long,
-    isi: _long,
-    kategori: 'Informasi',
-    tanggal: DateTime(2026, 12, 18),
-  ));
-  store.saveMahasiswa(AppUser(
-    id: 0,
+/// Data dengan teks sangat panjang, dimasukkan ke server tiruan.
+void _addLongData(FakeLaravel api) {
+  final kategori = {'id': 99, 'nama': _long, 'deskripsi': null};
+  api.kategori.add(kategori);
+  api.tambahLomba(_long, kategoriId: 99, deskripsi: _long);
+  final mentor = api.tambahMentor(_long, _long);
+  final skill = List.generate(12, (i) => 'Skill panjang nomor $i').join(', ');
+  api.tambahTeam(
+      userId: 2, nama: _long, bidang: _long, skill: skill, deskripsi: _long);
+  api.tambahNotifikasi(_long, _long);
+  final mhs = api.tambahUser(
     name: _long,
     email: 'panjang@lombify.com',
-    role: 'mahasiswa',
     nim: List.filled(40, '9').join(),
     prodi: _long,
-  ));
+  );
+  // Tim milik mahasiswa bernama panjang (nama pemilik ikut panjang).
+  api.tambahTeam(
+      userId: mhs['id'] as int, nama: _long, bidang: _long, skill: skill);
   // Pengajuan dari mahasiswa bernama panjang ke akun demo mentor (id 3).
-  store.savePengajuan(PengajuanBimbingan(
-    id: 0,
-    userId: store.mahasiswaList.last.id,
-    mentorId: 3,
-    topik: _long,
-    catatan: _long,
-    tanggal: DateTime(2026, 12, 18),
-  ));
+  api.tambahBimbingan(
+      userId: mhs['id'] as int, mentorId: 3, topik: _long, catatan: _long);
   // Pengajuan ke mentor bernama panjang yang baru ditambah di atas.
-  store.savePengajuan(PengajuanBimbingan(
-    id: 0,
-    userId: 2,
-    mentorId: store.mentorList.first.id,
-    topik: _long,
-    catatan: _long,
-    tanggal: DateTime(2026, 12, 18),
-  ));
+  api.tambahBimbingan(
+      userId: 2, mentorId: mentor['id'] as int, topik: _long, catatan: _long);
 }
 
 void main() {

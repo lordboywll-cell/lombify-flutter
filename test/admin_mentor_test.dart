@@ -84,7 +84,7 @@ void main() {
     await pumpApp(tester,
         route: Routes.adminMentor,
         asEmail: _admin,
-        arrange: (store) => store.mentorList.clear());
+        arrange: (api) => api.mentor.clear());
     expect(find.text('Belum ada data mentor.'), findsOneWidget);
   });
 }

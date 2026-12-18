@@ -1,5 +1,10 @@
+import 'json_util.dart';
+
 /// Pengumuman yang di-broadcast admin ke semua mahasiswa (CRUD 4).
 /// Contohnya info maintenance aplikasi atau kabar lomba baru.
+///
+/// Tabel notifikasi di Laravel cuma punya kolom `pesan` dan `tipe`, jadi
+/// judul disimpan sebagai baris pertama `pesan`, isinya di baris berikutnya.
 class Notifikasi {
   const Notifikasi({
     required this.id,
@@ -9,14 +14,37 @@ class Notifikasi {
     required this.tanggal,
   });
 
-  /// Pilihan kategori di form admin.
-  static const List<String> kategoriList = ['Informasi', 'Maintenance', 'Lomba'];
+  /// Pilihan kategori di form admin (disimpan di kolom tipe).
+  static const List<String> kategoriList = [
+    'Informasi',
+    'Maintenance',
+    'Lomba',
+  ];
 
   final int id;
   final String judul;
   final String isi;
   final String kategori;
   final DateTime tanggal;
+
+  factory Notifikasi.fromJson(Map<String, dynamic> json) {
+    final pesan = bacaTeks(json['pesan']).trim();
+    final pisah = pesan.indexOf('\n');
+    // Pengumuman satu baris (misalnya dibuat dari web PABW): judul = pesan.
+    final judul = pisah < 0 ? pesan : pesan.substring(0, pisah).trim();
+    final isi = pisah < 0 ? pesan : pesan.substring(pisah + 1).trim();
+    final tipe = bacaTeks(json['tipe']);
+    return Notifikasi(
+      id: bacaInt(json['id']),
+      judul: judul,
+      isi: isi,
+      kategori: tipe.isEmpty ? 'Informasi' : tipe,
+      tanggal: bacaTanggal(json['created_at']),
+    );
+  }
+
+  /// Body untuk POST/PUT /api/notifikasi.
+  Map<String, dynamic> toJson() => {'pesan': '$judul\n$isi', 'tipe': kategori};
 
   Notifikasi copyWith({
     int? id,

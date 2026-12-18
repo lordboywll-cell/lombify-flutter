@@ -82,8 +82,9 @@ void main() {
     }
   });
 
-  test('removeTeam dengan id tidak ada mengembalikan null', () {
-    DataStore.instance.reset();
+  test('removeTeam dengan id tidak ada mengembalikan null', () async {
+    await siapkanApi(asEmail: 'mahasiswa@lombify.com');
+    await DataStore.instance.muatTeam();
     expect(DataStore.instance.removeTeam(999), isNull);
     expect(DataStore.instance.teamList.length, 3);
   });

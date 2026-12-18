@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/data_store.dart';
 import '../utils/app_theme.dart';
 import '../utils/routes.dart';
+import '../widgets/api_loader.dart';
 import '../widgets/app_shell.dart';
 
 /// Dashboard admin: sapaan dan ringkasan jumlah data.
@@ -11,6 +12,18 @@ class AdminDashboardScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return AppShell(
+      title: 'Dashboard Admin',
+      currentRoute: Routes.adminDashboard,
+      // Jumlah data diambil dari lima endpoint API sekaligus.
+      body: ApiLoader(
+        muat: DataStore.instance.muatDashboard,
+        builder: (context) => _isi(),
+      ),
+    );
+  }
+
+  Widget _isi() {
     final store = DataStore.instance;
     final name = store.currentUser?.name ?? 'Admin';
     final stats = [
@@ -46,81 +59,77 @@ class AdminDashboardScreen extends StatelessWidget {
       ),
     ];
 
-    return AppShell(
-      title: 'Dashboard Admin',
-      currentRoute: Routes.adminDashboard,
-      body: ListView(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, Color(0xFF6D28D9)],
-              ),
-              borderRadius: BorderRadius.circular(20),
+    return ListView(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.primary, Color(0xFF6D28D9)],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Selamat datang, $name',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Kelola data lomba, mentor, mahasiswa, dan pengumuman LOMBIFY dari sini.',
-                  style: TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(height: 20),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              // Lebar cukup: kartu statistik berjajar (Row + Expanded),
-              // 3 per baris kalau lebar banget, 2 per baris kalau sedang.
-              if (constraints.maxWidth >= 500) {
-                final perBaris = constraints.maxWidth >= 900 ? 3 : 2;
-                return Column(
-                  children: [
-                    for (var mulai = 0; mulai < stats.length; mulai += perBaris)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: Row(
-                          children: [
-                            for (var i = mulai; i < mulai + perBaris; i++) ...[
-                              if (i > mulai) const SizedBox(width: 16),
-                              // Slot kosong biar kartu di baris terakhir
-                              // lebarnya sama dengan baris atas.
-                              Expanded(
-                                child: i < stats.length
-                                    ? stats[i]
-                                    : const SizedBox.shrink(),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              }
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Selamat datang, $name',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Kelola data lomba, mentor, mahasiswa, dan pengumuman LOMBIFY dari sini.',
+                style: TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Lebar cukup: kartu statistik berjajar (Row + Expanded),
+            // 3 per baris kalau lebar banget, 2 per baris kalau sedang.
+            if (constraints.maxWidth >= 500) {
+              final perBaris = constraints.maxWidth >= 900 ? 3 : 2;
               return Column(
                 children: [
-                  for (final stat in stats)
+                  for (var mulai = 0; mulai < stats.length; mulai += perBaris)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: stat,
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Row(
+                        children: [
+                          for (var i = mulai; i < mulai + perBaris; i++) ...[
+                            if (i > mulai) const SizedBox(width: 16),
+                            // Slot kosong biar kartu di baris terakhir
+                            // lebarnya sama dengan baris atas.
+                            Expanded(
+                              child: i < stats.length
+                                  ? stats[i]
+                                  : const SizedBox.shrink(),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                 ],
               );
-            },
-          ),
-        ],
-      ),
+            }
+            return Column(
+              children: [
+                for (final stat in stats)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: stat,
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }

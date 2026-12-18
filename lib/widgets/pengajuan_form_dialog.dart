@@ -126,8 +126,10 @@ class _PengajuanFormDialogState extends State<PengajuanFormDialog> {
                   minLines: 2,
                   maxLines: 4,
                   decoration: const InputDecoration(
-                    labelText: 'Catatan untuk Mentor (opsional)',
+                    labelText: 'Catatan untuk Mentor',
                   ),
+                  // Kolom catatan di Laravel wajib diisi (required).
+                  validator: (v) => validateRequired(v, 'Catatan'),
                 ),
               ],
             ),

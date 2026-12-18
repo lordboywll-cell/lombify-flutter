@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../models/pengajuan_bimbingan.dart';
 import '../services/data_store.dart';
+import '../utils/api_feedback.dart';
 import '../utils/app_theme.dart';
 import '../utils/dialogs.dart';
 import '../utils/routes.dart';
+import '../widgets/api_loader.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/pengajuan_card.dart';
 import '../widgets/responsive_list.dart';
@@ -28,28 +30,43 @@ class _MentorBimbinganScreenState extends State<MentorBimbinganScreen> {
     messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void _terima(PengajuanBimbingan pengajuan) {
-    final ok = _store.ubahStatusPengajuan(
-        pengajuan.id, PengajuanBimbingan.statusDiterima);
-    if (!ok) return;
-    setState(() {});
-    _showSnack('Pengajuan "${pengajuan.topik}" diterima.');
+  /// Kirim status baru ke server (PUT /api/bimbingan/{id}).
+  Future<void> _ubahStatus(
+    PengajuanBimbingan pengajuan,
+    String status,
+    String pesan,
+  ) async {
+    try {
+      final ok = await _store.ubahStatusPengajuan(pengajuan.id, status);
+      if (!ok || !mounted) return;
+      setState(() {});
+      _showSnack(pesan);
+    } catch (error) {
+      if (mounted) tampilkanErrorApi(context, error);
+    }
   }
+
+  Future<void> _terima(PengajuanBimbingan pengajuan) => _ubahStatus(
+    pengajuan,
+    PengajuanBimbingan.statusDiterima,
+    'Pengajuan "${pengajuan.topik}" diterima.',
+  );
 
   Future<void> _tolak(PengajuanBimbingan pengajuan) async {
     final yakin = await showConfirmDialog(
       context,
       title: 'Tolak Pengajuan',
-      message: 'Yakin ingin menolak pengajuan "${pengajuan.topik}"? '
+      message:
+          'Yakin ingin menolak pengajuan "${pengajuan.topik}"? '
           'Status ini tidak bisa diubah lagi.',
       confirmLabel: 'Tolak',
     );
     if (!yakin || !mounted) return;
-    final ok = _store.ubahStatusPengajuan(
-        pengajuan.id, PengajuanBimbingan.statusDitolak);
-    if (!ok) return;
-    setState(() {});
-    _showSnack('Pengajuan "${pengajuan.topik}" ditolak.');
+    await _ubahStatus(
+      pengajuan,
+      PengajuanBimbingan.statusDitolak,
+      'Pengajuan "${pengajuan.topik}" ditolak.',
+    );
   }
 
   Widget _tombolAksi(PengajuanBimbingan pengajuan) {
@@ -78,62 +95,71 @@ class _MentorBimbinganScreenState extends State<MentorBimbinganScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return AppShell(
+      title: 'Portal Mentor',
+      currentRoute: Routes.mentorBimbingan,
+      body: ApiLoader(muat: _store.muatPengajuan, builder: (context) => _isi()),
+    );
+  }
+
+  Widget _isi() {
+    // Server mengirim semua pengajuan ke akun mentor; yang tampil cuma
+    // pengajuan ke data mentor milik akun ini.
     final mentorId = _store.currentUser?.mentorId;
     final list = mentorId == null
         ? <PengajuanBimbingan>[]
         : _store.pengajuanUntukMentor(mentorId);
     final menunggu = list.where((p) => p.bisaDiubah).length;
-
-    return AppShell(
-      title: 'Portal Mentor',
-      currentRoute: Routes.mentorBimbingan,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text(
-            'Pengajuan Masuk',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.darkPurple,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Pengajuan Masuk',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: AppColors.darkPurple,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
           ),
-          Text(
-            '$menunggu menunggu jawaban dari ${list.length} pengajuan',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: AppColors.muted),
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: ResponsiveList(
-              cardExtent: 240,
-              itemCount: list.length,
-              emptyMessage: 'Belum ada mahasiswa yang mengajukan bimbingan.',
-              itemBuilder: (context, index) {
-                final pengajuan = list[index];
-                return PengajuanCard(
-                  pengajuan: pengajuan,
-                  keterangan: _store.userById(pengajuan.userId)?.name,
-                  ikonKeterangan: Icons.school_rounded,
-                  keteranganKosong: 'Mahasiswa sudah tidak terdaftar',
-                  aksi: pengajuan.bisaDiubah
-                      ? _tombolAksi(pengajuan)
-                      : Text(
-                          pengajuan.status == PengajuanBimbingan.statusDiterima
-                              ? 'Sudah kamu terima.'
-                              : 'Sudah kamu tolak.',
-                          style: const TextStyle(
-                              fontSize: 12, color: AppColors.muted),
+        ),
+        Text(
+          '$menunggu menunggu jawaban dari ${list.length} pengajuan',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: ResponsiveList(
+            cardExtent: 240,
+            itemCount: list.length,
+            emptyMessage: 'Belum ada mahasiswa yang mengajukan bimbingan.',
+            itemBuilder: (context, index) {
+              final pengajuan = list[index];
+              return PengajuanCard(
+                pengajuan: pengajuan,
+                keterangan:
+                    pengajuan.namaMahasiswa ??
+                    _store.userById(pengajuan.userId)?.name,
+                ikonKeterangan: Icons.school_rounded,
+                keteranganKosong: 'Mahasiswa sudah tidak terdaftar',
+                aksi: pengajuan.bisaDiubah
+                    ? _tombolAksi(pengajuan)
+                    : Text(
+                        pengajuan.status == PengajuanBimbingan.statusDiterima
+                            ? 'Sudah kamu terima.'
+                            : 'Sudah kamu tolak.',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted,
                         ),
-                );
-              },
-            ),
+                      ),
+              );
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

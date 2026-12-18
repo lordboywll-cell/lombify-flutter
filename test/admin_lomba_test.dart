@@ -32,16 +32,23 @@ void main() {
   });
 
   testWidgets('tambah lomba valid', (tester) async {
-    await pumpApp(tester, route: Routes.adminLomba, asEmail: _admin, size: _big);
+    final api =
+        await pumpApp(tester, route: Routes.adminLomba, asEmail: _admin, size: _big);
     await tester.tap(find.text('Tambah Lomba'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('lomba-nama')), 'Lomba Baru');
-    await tester.enterText(find.byKey(const Key('lomba-kategori')), 'Seni');
+    // Kategori dipilih dari /api/kategori-lomba.
+    await tester.tap(find.byKey(const Key('lomba-kategori')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bisnis').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Simpan'));
     await tester.pumpAndSettle();
     expect(find.text('Lomba berhasil ditambahkan.'), findsOneWidget);
     expect(find.text('Lomba Baru'), findsOneWidget);
     expect(DataStore.instance.lombaList.first.namaLomba, 'Lomba Baru');
+    expect(DataStore.instance.lombaList.first.kategori, 'Bisnis');
+    expect(api.bodyTerakhir('POST', '/lomba')!['kategori_id'], 3);
   });
 
   testWidgets('edit lomba mengisi form dengan data lama', (tester) async {
@@ -72,7 +79,7 @@ void main() {
     await pumpApp(tester,
         route: Routes.adminLomba,
         asEmail: _admin,
-        arrange: (store) => store.lombaList.clear());
+        arrange: (api) => api.lomba.clear());
     expect(find.text('Belum ada data lomba.'), findsOneWidget);
   });
 

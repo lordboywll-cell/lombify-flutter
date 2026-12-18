@@ -50,9 +50,11 @@ Future<void> confirmLogout(BuildContext context) async {
     confirmLabel: 'Keluar',
   );
   if (!ok || !context.mounted) return;
-  DataStore.instance.logout();
+  final navigator = Navigator.of(context);
   ScaffoldMessenger.of(context).hideCurrentSnackBar();
-  Navigator.pushNamedAndRemoveUntil(context, Routes.login, (_) => false);
+  // POST /api/logout lalu token dihapus dari secure storage.
+  await DataStore.instance.logout();
+  navigator.pushNamedAndRemoveUntil(Routes.login, (_) => false);
 }
 
 /// Kerangka halaman seperti PABW.

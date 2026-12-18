@@ -56,6 +56,8 @@ void main() {
     final baru = DataStore.instance.notifikasiList.first;
     expect(baru.judul, 'Update Aplikasi');
     expect(baru.kategori, 'Maintenance');
+    // Laravel cuma punya kolom pesan + tipe: judul jadi baris pertama pesan.
+    expect(DataStore.instance.notifikasiList.length, 3);
   });
 
   testWidgets('edit pengumuman', (tester) async {
@@ -116,8 +118,8 @@ void main() {
           route: Routes.notifikasi,
           asEmail: _mhs,
           size: _big,
-          arrange: (store) => store.saveNotifikasi(store.notifikasiList.first
-              .copyWith(id: 0, judul: 'Libur Semester')));
+          arrange: (api) =>
+              api.tambahNotifikasi('Libur Semester', 'Kampus libur.'));
       expect(find.text('Libur Semester'), findsOneWidget);
     });
 
@@ -125,7 +127,7 @@ void main() {
       await pumpApp(tester,
           route: Routes.notifikasi,
           asEmail: _mhs,
-          arrange: (store) => store.notifikasiList.clear());
+          arrange: (api) => api.notifikasi.clear());
       expect(find.text('Belum ada pengumuman dari admin.'), findsOneWidget);
     });
   });

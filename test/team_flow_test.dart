@@ -20,7 +20,11 @@ Finder _inCard(String teamName, String text) => find.descendant(
 Future<void> _fillForm(WidgetTester tester,
     {required String nama, String skill = 'Flutter'}) async {
   await tester.enterText(find.byKey(const Key('team-name')), nama);
-  await tester.enterText(find.byKey(const Key('team-bidang')), 'Mobile');
+  // Bidang dipilih dari kategori lomba (/api/kategori-lomba).
+  await tester.tap(find.byKey(const Key('team-bidang')));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Teknologi').last);
+  await tester.pumpAndSettle();
   await tester.enterText(find.byKey(const Key('team-skill')), skill);
   await tester.enterText(find.byKey(const Key('team-deskripsi')), 'Cari anggota');
 }
@@ -41,6 +45,7 @@ void main() {
     await tester.tap(find.byKey(const Key('team-save')));
     await tester.pumpAndSettle();
     expect(find.text('Nama tim wajib diisi.'), findsOneWidget);
+    expect(find.text('Bidang wajib diisi.'), findsOneWidget);
     expect(find.text('Kebutuhan skill wajib diisi.'), findsOneWidget);
   });
 
@@ -56,7 +61,7 @@ void main() {
 
   testWidgets('buat tim mengembalikan data lewat Navigator.pop',
       (tester) async {
-    await pumpApp(tester, route: Routes.team, asEmail: _mhs, size: _big);
+    final api = await pumpApp(tester, route: Routes.team, asEmail: _mhs, size: _big);
     await tester.tap(find.byKey(const Key('team-add')));
     await tester.pumpAndSettle();
     await _fillForm(tester, nama: 'Tim baru', skill: ' Flutter, ,Dart,');
@@ -69,6 +74,13 @@ void main() {
     expect(_inCard('Tim baru', 'Dart'), findsOneWidget);
     expect(DataStore.instance.teamList.first.namaTeam, 'Tim baru');
     expect(DataStore.instance.teamList.first.ownerName, 'Budi Mahasiswa');
+    // Body POST /api/team: skill digabung koma, pemilik tidak dikirim.
+    expect(api.bodyTerakhir('POST', '/team'), {
+      'nama_team': 'Tim baru',
+      'bidang': 'Teknologi',
+      'kebutuhan_skill': 'Flutter, Dart',
+      'deskripsi': 'Cari anggota',
+    });
   });
 
   testWidgets('edit mengirim data tim ke form lewat arguments',
@@ -121,7 +133,7 @@ void main() {
       tester,
       route: Routes.team,
       asEmail: _mhs,
-      arrange: (store) => store.teamList.clear(),
+      arrange: (api) => api.team.clear(),
     );
     expect(
       find.text('Belum ada tim yang tersedia. Jadilah yang pertama membuat tim.'),

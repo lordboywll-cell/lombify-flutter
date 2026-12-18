@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../models/pengajuan_bimbingan.dart';
+import '../services/bimbingan_http.dart';
 import '../services/data_store.dart';
+import '../utils/api_feedback.dart';
 import '../utils/app_theme.dart';
 import '../utils/dialogs.dart';
 import '../utils/routes.dart';
+import '../widgets/api_loader.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/pengajuan_card.dart';
 import '../widgets/pengajuan_form_dialog.dart';
@@ -27,12 +30,14 @@ class _BimbinganScreenState extends State<BimbinganScreen> {
   void _showSnack(String message, {SnackBarAction? action}) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text(message),
-      action: action,
-      persist: false,
-      duration: const Duration(seconds: 4),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: action,
+        persist: false,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   Future<void> _openForm([PengajuanBimbingan? pengajuan]) async {
@@ -42,10 +47,18 @@ class _BimbinganScreenState extends State<BimbinganScreen> {
           PengajuanFormDialog(userId: _userId, pengajuan: pengajuan),
     );
     if (result == null || !mounted) return;
-    setState(() => _store.savePengajuan(result));
-    _showSnack(pengajuan == null
-        ? 'Pengajuan bimbingan berhasil dikirim.'
-        : 'Pengajuan bimbingan berhasil diperbarui.');
+    try {
+      await _store.savePengajuan(result);
+      if (!mounted) return;
+      setState(() {});
+      _showSnack(
+        pengajuan == null
+            ? 'Pengajuan bimbingan berhasil dikirim.'
+            : 'Pengajuan bimbingan berhasil diperbarui.',
+      );
+    } catch (error) {
+      if (mounted) tampilkanErrorApi(context, error);
+    }
   }
 
   Future<void> _delete(PengajuanBimbingan pengajuan) async {
@@ -59,15 +72,14 @@ class _BimbinganScreenState extends State<BimbinganScreen> {
     final removed = _store.removePengajuan(pengajuan.id);
     if (removed == null) return;
     setState(() {});
-    _showSnack(
-      'Pengajuan bimbingan dihapus.',
-      action: SnackBarAction(
-        label: 'BATAL',
-        onPressed: () {
-          _store.restorePengajuan(removed.index, removed.pengajuan);
-          if (mounted) setState(() {});
-        },
-      ),
+    tampilkanHapusDenganBatal(
+      context,
+      pesan: 'Pengajuan bimbingan dihapus.',
+      hapusDiServer: () => BimbinganHttp.instance.hapus(pengajuan.id),
+      kembalikan: () {
+        _store.restorePengajuan(removed.index, removed.pengajuan);
+        if (mounted) setState(() {});
+      },
     );
   }
 
@@ -95,78 +107,85 @@ class _BimbinganScreenState extends State<BimbinganScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _store.pengajuanMilik(_userId);
-    final menunggu = list.where((p) => p.bisaDiubah).length;
-
     return AppShell(
       title: 'Portal Mahasiswa',
       currentRoute: Routes.bimbingan,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Bimbingan Mentor',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.darkPurple,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      '${list.length} pengajuan, $menunggu menunggu',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              ElevatedButton(
-                key: const Key('pengajuan-add'),
-                onPressed: () => _openForm(),
-                child: const Text('+ Ajukan'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Expanded(
-            child: ResponsiveList(
-              cardExtent: 240,
-              itemCount: list.length,
-              emptyMessage:
-                  'Belum ada pengajuan. Ajukan bimbingan ke mentor pilihanmu.',
-              itemBuilder: (context, index) {
-                final pengajuan = list[index];
-                return PengajuanCard(
-                  pengajuan: pengajuan,
-                  keterangan:
-                      _store.mentorById(pengajuan.mentorId)?.namaMentor,
-                  ikonKeterangan: Icons.co_present_rounded,
-                  keteranganKosong: 'Mentor sudah tidak tersedia',
-                  aksi: pengajuan.bisaDiubah
-                      ? _tombolAksi(pengajuan)
-                      : const Text(
-                          'Sudah diproses mentor, tidak bisa diubah.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              TextStyle(fontSize: 12, color: AppColors.muted),
-                        ),
-                );
-              },
-            ),
-          ),
-        ],
+      // Pengajuan + daftar mentor (pilihan di form) diambil dari API.
+      body: ApiLoader(
+        muat: _store.muatPengajuanDanMentor,
+        builder: (context) => _isi(),
       ),
+    );
+  }
+
+  Widget _isi() {
+    final list = _store.pengajuanMilik(_userId);
+    final menunggu = list.where((p) => p.bisaDiubah).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Bimbingan Mentor',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppColors.darkPurple,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    '${list.length} pengajuan, $menunggu menunggu',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              key: const Key('pengajuan-add'),
+              onPressed: () => _openForm(),
+              child: const Text('+ Ajukan'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Expanded(
+          child: ResponsiveList(
+            cardExtent: 240,
+            itemCount: list.length,
+            emptyMessage:
+                'Belum ada pengajuan. Ajukan bimbingan ke mentor pilihanmu.',
+            itemBuilder: (context, index) {
+              final pengajuan = list[index];
+              return PengajuanCard(
+                pengajuan: pengajuan,
+                keterangan:
+                    pengajuan.namaMentor ??
+                    _store.mentorById(pengajuan.mentorId)?.namaMentor,
+                ikonKeterangan: Icons.co_present_rounded,
+                keteranganKosong: 'Mentor sudah tidak tersedia',
+                aksi: pengajuan.bisaDiubah
+                    ? _tombolAksi(pengajuan)
+                    : const Text(
+                        'Sudah diproses mentor, tidak bisa diubah.',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

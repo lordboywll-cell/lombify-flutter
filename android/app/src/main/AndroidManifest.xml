@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Dibutuhkan google_fonts untuk mengunduh font Poppins di APK release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- usesCleartextTraffic: API Laravel lokal masih http (bukan https). -->
     <application
+        android:usesCleartextTraffic="true"
         android:label="lombify_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

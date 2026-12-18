@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../models/lomba.dart';
 import '../services/data_store.dart';
+import '../utils/api_feedback.dart';
 import '../utils/app_theme.dart';
 import '../utils/dialogs.dart';
 import '../utils/routes.dart';
+import '../widgets/api_loader.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/lomba_card.dart';
 import '../widgets/lomba_form_dialog.dart';
@@ -33,10 +35,18 @@ class _AdminLombaScreenState extends State<AdminLombaScreen> {
       builder: (_) => LombaFormDialog(lomba: lomba),
     );
     if (result == null || !mounted) return;
-    setState(() => _store.saveLomba(result));
-    _showSnack(lomba == null
-        ? 'Lomba berhasil ditambahkan.'
-        : 'Lomba berhasil diperbarui.');
+    try {
+      await _store.saveLomba(result);
+      if (!mounted) return;
+      setState(() {});
+      _showSnack(
+        lomba == null
+            ? 'Lomba berhasil ditambahkan.'
+            : 'Lomba berhasil diperbarui.',
+      );
+    } catch (error) {
+      if (mounted) tampilkanErrorApi(context, error);
+    }
   }
 
   Future<void> _delete(Lomba lomba) async {
@@ -47,14 +57,18 @@ class _AdminLombaScreenState extends State<AdminLombaScreen> {
       confirmLabel: 'Hapus',
     );
     if (!ok || !mounted) return;
-    setState(() => _store.removeLomba(lomba.id));
-    _showSnack('Lomba berhasil dihapus.');
+    try {
+      await _store.removeLomba(lomba.id);
+      if (!mounted) return;
+      setState(() {});
+      _showSnack('Lomba berhasil dihapus.');
+    } catch (error) {
+      if (mounted) tampilkanErrorApi(context, error);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final list = _store.lombaList;
-
     return AppShell(
       title: 'Manajemen Data Lomba',
       currentRoute: Routes.adminLomba,
@@ -89,23 +103,32 @@ class _AdminLombaScreenState extends State<AdminLombaScreen> {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ResponsiveList(
-              cardExtent: 300,
-              itemCount: list.length,
-              emptyMessage: 'Belum ada data lomba.',
-              itemBuilder: (context, index) {
-                final lomba = list[index];
-                return LombaCard(
-                  lomba: lomba,
-                  onTap: () => _openForm(lomba),
-                  onEdit: () => _openForm(lomba),
-                  onDelete: () => _delete(lomba),
-                );
-              },
+            // Lomba + kategori (untuk dropdown form) diambil dari API.
+            child: ApiLoader(
+              muat: _store.muatLombaDanKategori,
+              builder: (context) => _daftar(),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _daftar() {
+    final list = _store.lombaList;
+    return ResponsiveList(
+      cardExtent: 300,
+      itemCount: list.length,
+      emptyMessage: 'Belum ada data lomba.',
+      itemBuilder: (context, index) {
+        final lomba = list[index];
+        return LombaCard(
+          lomba: lomba,
+          onTap: () => _openForm(lomba),
+          onEdit: () => _openForm(lomba),
+          onDelete: () => _delete(lomba),
+        );
+      },
     );
   }
 }

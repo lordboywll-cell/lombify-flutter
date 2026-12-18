@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/kategori_lomba.dart';
 import '../models/lomba.dart';
+import '../services/data_store.dart';
 import '../utils/validators.dart';
 
 /// Dialog tambah/edit lomba (pengganti modal di admin_lomba.blade.php).
@@ -17,21 +19,24 @@ class LombaFormDialog extends StatefulWidget {
 class _LombaFormDialogState extends State<LombaFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _namaController;
-  late final TextEditingController _kategoriController;
   late final TextEditingController _deskripsiController;
+
+  /// Pilihan kategori dari /api/kategori-lomba (dimuat halaman lomba).
+  final List<KategoriLomba> _kategoriList = DataStore.instance.kategoriList;
+  int? _kategoriId;
 
   @override
   void initState() {
     super.initState();
     _namaController = TextEditingController(text: widget.lomba?.namaLomba);
-    _kategoriController = TextEditingController(text: widget.lomba?.kategori);
     _deskripsiController = TextEditingController(text: widget.lomba?.deskripsi);
+    final lama = widget.lomba?.kategoriId;
+    _kategoriId = _kategoriList.any((k) => k.id == lama) ? lama : null;
   }
 
   @override
   void dispose() {
     _namaController.dispose();
-    _kategoriController.dispose();
     _deskripsiController.dispose();
     super.dispose();
   }
@@ -43,7 +48,8 @@ class _LombaFormDialogState extends State<LombaFormDialog> {
       Lomba(
         id: widget.lomba?.id ?? 0,
         namaLomba: _namaController.text.trim(),
-        kategori: _kategoriController.text.trim(),
+        kategoriId: _kategoriId!,
+        kategori: _kategoriList.firstWhere((k) => k.id == _kategoriId).nama,
         deskripsi: _deskripsiController.text.trim(),
       ),
     );
@@ -52,7 +58,9 @@ class _LombaFormDialogState extends State<LombaFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.lomba == null ? 'Tambah Lomba Baru' : 'Edit Data Lomba'),
+      title: Text(
+        widget.lomba == null ? 'Tambah Lomba Baru' : 'Edit Data Lomba',
+      ),
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
@@ -71,21 +79,29 @@ class _LombaFormDialogState extends State<LombaFormDialog> {
                   validator: (v) => validateRequired(v, 'Nama lomba'),
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
+                DropdownButtonFormField<int>(
                   key: const Key('lomba-kategori'),
-                  controller: _kategoriController,
-                  decoration: const InputDecoration(
-                    labelText: 'Kategori',
-                    hintText: 'Contoh: Teknologi / Desain',
-                  ),
-                  validator: (v) => validateRequired(v, 'Kategori'),
+                  initialValue: _kategoriId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Kategori'),
+                  items: [
+                    for (final k in _kategoriList)
+                      DropdownMenuItem(
+                        value: k.id,
+                        child: Text(k.nama, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _kategoriId = v),
+                  validator: (v) => v == null ? 'Kategori wajib diisi.' : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   key: const Key('lomba-deskripsi'),
                   controller: _deskripsiController,
                   maxLines: 3,
-                  decoration: const InputDecoration(labelText: 'Deskripsi Lomba'),
+                  decoration: const InputDecoration(
+                    labelText: 'Deskripsi Lomba',
+                  ),
                 ),
               ],
             ),

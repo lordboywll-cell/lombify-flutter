@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../models/app_user.dart';
 import '../services/data_store.dart';
+import '../utils/api_feedback.dart';
 import '../utils/app_theme.dart';
 import '../utils/routes.dart';
 import '../utils/validators.dart';
@@ -19,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscure = true;
+  bool _loading = false;
   String? _error;
 
   @override
@@ -28,12 +31,30 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submit() {
-    if (!_formKey.currentState!.validate()) return;
-    final user = DataStore.instance.login(
-      _emailController.text,
-      _passwordController.text,
-    );
+  /// POST /api/login. Token disimpan AuthService di flutter_secure_storage.
+  Future<void> _submit() async {
+    if (_loading || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final AppUser? user;
+    try {
+      user = await DataStore.instance.login(
+        _emailController.text,
+        _passwordController.text,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = pesanError(error);
+      });
+      tampilkanErrorApi(context, error);
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _loading = false);
     if (user == null) {
       setState(() => _error = 'Email atau password salah.');
       return;
@@ -42,8 +63,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final tujuan = user.isAdmin
         ? Routes.adminDashboard
         : user.isMentor
-            ? Routes.mentorBimbingan
-            : Routes.beranda;
+        ? Routes.mentorBimbingan
+        : Routes.beranda;
     Navigator.pushReplacementNamed(context, tujuan);
   }
 
@@ -89,7 +110,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         const Text(
                           'Masuk ke Akun Anda (Admin, Mahasiswa, Mentor)',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: AppColors.muted, fontSize: 13),
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
                         ),
                         const SizedBox(height: 24),
                         if (_error != null) ...[
@@ -131,9 +155,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               tooltip: _obscure
                                   ? 'Tampilkan password'
                                   : 'Sembunyikan password',
-                              icon: Icon(_obscure
-                                  ? Icons.visibility_off
-                                  : Icons.visibility),
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                              ),
                               onPressed: () =>
                                   setState(() => _obscure = !_obscure),
                             ),
@@ -144,8 +170,17 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 24),
                         ElevatedButton(
                           key: const Key('login-submit'),
-                          onPressed: _submit,
-                          child: const Text('Masuk'),
+                          onPressed: _loading ? null : _submit,
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Masuk'),
                         ),
                       ],
                     ),

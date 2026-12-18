@@ -32,7 +32,7 @@ void main() {
 
   testWidgets('terima pengajuan, status di sisi mahasiswa ikut berubah',
       (tester) async {
-    await pumpApp(tester,
+    final api = await pumpApp(tester,
         route: Routes.mentorBimbingan, asEmail: _mentor, size: _big);
     await tester.tap(find.text('Terima'));
     await tester.pumpAndSettle();
@@ -46,6 +46,8 @@ void main() {
         .firstWhere((p) => p.topik == 'Persiapan Hackathon AI');
     expect(punyaBudi.status, PengajuanBimbingan.statusDiterima);
     expect(punyaBudi.bisaDiubah, isFalse);
+    // Dikirim ke Laravel sebagai PUT dengan status 'disetujui'.
+    expect(api.bodyTerakhir('PUT', '/bimbingan/2'), {'status': 'disetujui'});
   });
 
   testWidgets('tolak pengajuan pakai konfirmasi', (tester) async {
@@ -77,14 +79,11 @@ void main() {
         route: Routes.mentorBimbingan,
         asEmail: _mentor,
         size: _big,
-        arrange: (store) => store.savePengajuan(PengajuanBimbingan(
-              id: 0,
+        arrange: (api) => api.tambahBimbingan(
               userId: 3,
               mentorId: 3,
               topik: 'Dataset untuk lomba data science',
-              catatan: '',
-              tanggal: DateTime(2026, 12, 18),
-            )));
+            ));
     expect(find.text('Dataset untuk lomba data science'), findsOneWidget);
     expect(find.text('Siti Mahasiswa'), findsOneWidget);
     expect(find.text('Terima'), findsNWidgets(2));
@@ -94,11 +93,7 @@ void main() {
     await pumpApp(tester,
         route: Routes.mentorBimbingan,
         asEmail: _mentor,
-        arrange: (store) {
-          for (final p in store.pengajuanUntukMentor(3)) {
-            store.removePengajuan(p.id);
-          }
-        });
+        arrange: (api) => api.bimbingan.removeWhere((b) => b['mentor_id'] == 3));
     expect(find.text('Belum ada mahasiswa yang mengajukan bimbingan.'),
         findsOneWidget);
   });

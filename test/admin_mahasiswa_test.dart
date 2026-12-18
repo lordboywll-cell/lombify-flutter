@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lombify_app/services/auth_http.dart';
 import 'package:lombify_app/services/data_store.dart';
 import 'package:lombify_app/utils/routes.dart';
 import 'package:lombify_app/widgets/mahasiswa_card.dart';
@@ -63,7 +64,7 @@ void main() {
   });
 
   testWidgets('tambah mahasiswa lalu akunnya bisa login', (tester) async {
-    await pumpApp(tester,
+    final api = await pumpApp(tester,
         route: Routes.adminMahasiswa, asEmail: _admin, size: _big);
     await tester.tap(find.text('Tambah Mahasiswa'));
     await tester.pumpAndSettle();
@@ -73,9 +74,15 @@ void main() {
     expect(find.text('Mahasiswa berhasil ditambahkan.'), findsOneWidget);
     expect(find.text('Andi Pratama'), findsOneWidget);
 
-    final store = DataStore.instance;
-    store.logout();
-    final user = store.login('andi@lombify.com', DataStore.defaultPassword);
+    // Tersimpan di server (POST /api/mahasiswa) dengan email huruf kecil.
+    final baris = api.userByEmail('andi@lombify.com');
+    expect(baris, isNotNull);
+    expect(baris!['role'], 'mahasiswa');
+    expect(api.bodyTerakhir('POST', '/mahasiswa')!.containsKey('password'),
+        isFalse);
+
+    final user = await AuthService.instance
+        .login('andi@lombify.com', DataStore.defaultPassword);
     expect(user, isNotNull);
     expect(user!.isAdmin, isFalse);
     expect(user.nim, '1202230099');
@@ -94,22 +101,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Data mahasiswa berhasil diperbarui.'), findsOneWidget);
     expect(find.text('Budi Santoso'), findsOneWidget);
+    // Nama pemilik tim diambil server dari relasi user.
+    await DataStore.instance.muatTeam();
     final timBudi = DataStore.instance.teamList.where((t) => t.userId == 2);
     expect(timBudi.every((t) => t.ownerName == 'Budi Santoso'), isTrue);
   });
 
   testWidgets('hapus mahasiswa lalu BATAL', (tester) async {
-    await pumpApp(tester,
+    final api = await pumpApp(tester,
         route: Routes.adminMahasiswa, asEmail: _admin, size: _big);
     await tester.tap(_cardButton('Siti Mahasiswa', 'Hapus'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
     await tester.pumpAndSettle();
     expect(find.text('Siti Mahasiswa'), findsNothing);
-    expect(DataStore.instance.login('siti@lombify.com', '12345678'), isNull);
     await tester.tap(find.text('BATAL'));
     await tester.pumpAndSettle();
     expect(find.text('Siti Mahasiswa'), findsOneWidget);
+    // BATAL: DELETE tidak pernah dikirim, akun tetap ada di server.
+    await tester.pump(const Duration(seconds: 5));
+    expect(api.requests.where((r) => r.method == 'DELETE'), isEmpty);
+    expect(api.userByEmail('siti@lombify.com'), isNotNull);
+  });
+
+  testWidgets('hapus mahasiswa tanpa BATAL dikirim ke server', (tester) async {
+    final api = await pumpApp(tester,
+        route: Routes.adminMahasiswa, asEmail: _admin, size: _big);
+    await tester.tap(_cardButton('Siti Mahasiswa', 'Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Hapus'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(api.userByEmail('siti@lombify.com'), isNull);
+    expect(api.requests.last.method, 'DELETE');
+    expect(api.requests.last.url.path, endsWith('/api/mahasiswa/3'));
   });
 
   testWidgets('tap kartu membuka BottomSheet detail', (tester) async {
@@ -125,11 +151,8 @@ void main() {
     await pumpApp(tester,
         route: Routes.adminMahasiswa,
         asEmail: _admin,
-        arrange: (store) {
-          for (final m in store.mahasiswaList) {
-            store.removeMahasiswa(m.id);
-          }
-        });
+        arrange: (api) =>
+            api.users.removeWhere((u) => u['role'] == 'mahasiswa'));
     expect(find.text('Belum ada data mahasiswa.'), findsOneWidget);
   });
 }

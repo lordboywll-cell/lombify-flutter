@@ -18,11 +18,14 @@ class TeamFormScreen extends StatefulWidget {
 class _TeamFormScreenState extends State<TeamFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _namaController = TextEditingController();
-  final _bidangController = TextEditingController();
   final _skillController = TextEditingController();
   final _deskripsiController = TextEditingController();
   Team? _existing;
   bool _initialized = false;
+
+  /// Laravel cuma menerima bidang yang sama dengan nama kategori lomba.
+  late final List<String> _bidangList;
+  String? _bidang;
 
   @override
   void didChangeDependencies() {
@@ -31,9 +34,17 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
     _initialized = true;
     _existing = ModalRoute.of(context)?.settings.arguments as Team?;
     final team = _existing;
+    _bidangList = [
+      for (final k in DataStore.instance.kategoriList) k.nama,
+      // Tim lama yang bidangnya di luar daftar tetap bisa diedit.
+      if (team != null &&
+          team.bidang.isNotEmpty &&
+          !DataStore.instance.kategoriList.any((k) => k.nama == team.bidang))
+        team.bidang,
+    ];
     if (team != null) {
       _namaController.text = team.namaTeam;
-      _bidangController.text = team.bidang;
+      _bidang = team.bidang.isEmpty ? null : team.bidang;
       _skillController.text = team.kebutuhanSkill.join(', ');
       _deskripsiController.text = team.deskripsi;
     }
@@ -42,7 +53,6 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
   @override
   void dispose() {
     _namaController.dispose();
-    _bidangController.dispose();
     _skillController.dispose();
     _deskripsiController.dispose();
     super.dispose();
@@ -51,7 +61,9 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
   String? _validateSkill(String? value) {
     final required = validateRequired(value, 'Kebutuhan skill');
     if (required != null) return required;
-    return Team.parseSkills(value!).isEmpty ? 'Kebutuhan skill wajib diisi.' : null;
+    return Team.parseSkills(value!).isEmpty
+        ? 'Kebutuhan skill wajib diisi.'
+        : null;
   }
 
   void _save() {
@@ -66,7 +78,7 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
       userId: user.id,
       ownerName: user.name,
       namaTeam: _namaController.text.trim(),
-      bidang: _bidangController.text.trim(),
+      bidang: _bidang!,
       kebutuhanSkill: Team.parseSkills(_skillController.text),
       deskripsi: _deskripsiController.text.trim(),
     );
@@ -104,16 +116,27 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
                         TextFormField(
                           key: const Key('team-name'),
                           controller: _namaController,
-                          decoration: const InputDecoration(labelText: 'Nama Tim'),
+                          decoration: const InputDecoration(
+                            labelText: 'Nama Tim',
+                          ),
                           validator: (v) => validateRequired(v, 'Nama tim'),
                         ),
                         const SizedBox(height: 14),
-                        TextFormField(
+                        DropdownButtonFormField<String>(
                           key: const Key('team-bidang'),
-                          controller: _bidangController,
+                          initialValue: _bidang,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Bidang Kompetisi / Proyek',
                           ),
+                          items: [
+                            for (final b in _bidangList)
+                              DropdownMenuItem(
+                                value: b,
+                                child: Text(b, overflow: TextOverflow.ellipsis),
+                              ),
+                          ],
+                          onChanged: (v) => setState(() => _bidang = v),
                           validator: (v) => validateRequired(v, 'Bidang'),
                         ),
                         const SizedBox(height: 14),
@@ -122,7 +145,8 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
                           controller: _skillController,
                           decoration: const InputDecoration(
                             labelText: 'Kebutuhan Skill',
-                            helperText: 'Pisahkan dengan koma, contoh: Flutter, Figma',
+                            helperText:
+                                'Pisahkan dengan koma, contoh: Flutter, Figma',
                           ),
                           validator: _validateSkill,
                         ),
@@ -131,14 +155,19 @@ class _TeamFormScreenState extends State<TeamFormScreen> {
                           key: const Key('team-deskripsi'),
                           controller: _deskripsiController,
                           maxLines: 4,
-                          decoration: const InputDecoration(labelText: 'Deskripsi Tim'),
-                          validator: (v) => validateRequired(v, 'Deskripsi tim'),
+                          decoration: const InputDecoration(
+                            labelText: 'Deskripsi Tim',
+                          ),
+                          validator: (v) =>
+                              validateRequired(v, 'Deskripsi tim'),
                         ),
                         const SizedBox(height: 24),
                         ElevatedButton(
                           key: const Key('team-save'),
                           onPressed: _save,
-                          child: Text(isEdit ? 'Simpan Perubahan' : 'Simpan Tim'),
+                          child: Text(
+                            isEdit ? 'Simpan Perubahan' : 'Simpan Tim',
+                          ),
                         ),
                       ],
                     ),

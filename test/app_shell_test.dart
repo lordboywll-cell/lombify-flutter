@@ -6,6 +6,8 @@ import 'package:lombify_app/utils/routes.dart';
 import 'package:lombify_app/widgets/app_shell.dart';
 import 'package:lombify_app/widgets/responsive_list.dart';
 
+import 'helpers.dart';
+
 Future<void> _pump(WidgetTester tester, Widget home, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -35,9 +37,8 @@ Widget _list(int count) => Scaffold(
     );
 
 void main() {
-  setUp(() {
-    DataStore.instance.reset();
-    DataStore.instance.login('mahasiswa@lombify.com', '12345678');
+  setUp(() async {
+    await siapkanApi(asEmail: 'mahasiswa@lombify.com');
   });
 
   group('AppShell', () {
@@ -57,7 +58,7 @@ void main() {
     });
 
     testWidgets('menu admin berbeda dengan menu mahasiswa', (tester) async {
-      DataStore.instance.login('admin@lombify.com', '12345678');
+      await DataStore.instance.login('admin@lombify.com', '12345678');
       await _pump(tester, _shell(), const Size(900, 700));
       expect(find.text('Manajemen Lomba'), findsOneWidget);
       expect(find.text('Team Matching'), findsNothing);

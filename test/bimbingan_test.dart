@@ -23,14 +23,11 @@ void main() {
         route: Routes.bimbingan,
         asEmail: _mhs,
         size: _big,
-        arrange: (store) => store.savePengajuan(PengajuanBimbingan(
-              id: 0,
+        arrange: (api) => api.tambahBimbingan(
               userId: 3, // Siti, bukan user yang login
               mentorId: 1,
               topik: 'Punya Siti',
-              catatan: '',
-              tanggal: DateTime(2026, 12, 1),
-            )));
+            ));
     expect(find.byType(PengajuanCard), findsNWidgets(2));
     expect(find.text('Punya Siti'), findsNothing);
     expect(find.text('2 pengajuan, 1 menunggu'), findsOneWidget);
@@ -59,6 +56,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mentor wajib dipilih.'), findsOneWidget);
     expect(find.text('Topik wajib diisi.'), findsOneWidget);
+    expect(find.text('Catatan wajib diisi.'), findsOneWidget);
   });
 
   testWidgets('ajukan bimbingan baru', (tester) async {
@@ -68,6 +66,8 @@ void main() {
     await _pilihMentor(tester, 'Budi Santoso');
     await tester.enterText(
         find.byKey(const Key('pengajuan-topik')), 'Deploy web ke cloud');
+    await tester.enterText(
+        find.byKey(const Key('pengajuan-catatan')), 'Pakai Laravel Forge.');
     await tester.tap(find.text('Kirim'));
     await tester.pumpAndSettle();
     expect(find.text('Pengajuan bimbingan berhasil dikirim.'), findsOneWidget);
@@ -115,7 +115,8 @@ void main() {
         route: Routes.bimbingan,
         asEmail: _mhs,
         size: _big,
-        arrange: (store) => store.removeMentor(3));
+        // Data mentor hilang dari server (pengajuannya masih ada).
+        arrange: (api) => api.mentor.removeWhere((m) => m['id'] == 3));
     expect(find.text('Mentor sudah tidak tersedia'), findsOneWidget);
     // Form edit minta pilih mentor lagi.
     await tester.tap(find.text('Edit'));
@@ -130,7 +131,7 @@ void main() {
         route: Routes.bimbingan,
         asEmail: _mhs,
         size: _big,
-        arrange: (store) => store.mentorList.clear());
+        arrange: (api) => api.mentor.clear());
     await tester.tap(find.byKey(const Key('pengajuan-add')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Belum ada mentor'), findsOneWidget);
@@ -143,11 +144,7 @@ void main() {
     await pumpApp(tester,
         route: Routes.bimbingan,
         asEmail: _mhs,
-        arrange: (store) {
-          for (final p in store.pengajuanMilik(2)) {
-            store.removePengajuan(p.id);
-          }
-        });
+        arrange: (api) => api.bimbingan.removeWhere((b) => b['user_id'] == 2));
     expect(find.textContaining('Belum ada pengajuan'), findsOneWidget);
   });
 }

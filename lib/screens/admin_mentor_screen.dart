@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/mentor.dart';
 import '../services/data_store.dart';
+import '../services/mentor_http.dart';
+import '../utils/api_feedback.dart';
 import '../utils/app_theme.dart';
 import '../utils/dialogs.dart';
 import '../utils/routes.dart';
+import '../widgets/api_loader.dart';
 import '../widgets/app_shell.dart';
 import '../widgets/mentor_card.dart';
 import '../widgets/mentor_form_dialog.dart';
@@ -25,12 +28,14 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     // persist: false supaya SnackBar ber-aksi tetap hilang sendiri.
-    messenger.showSnackBar(SnackBar(
-      content: Text(message),
-      action: action,
-      persist: false,
-      duration: const Duration(seconds: 4),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(message),
+        action: action,
+        persist: false,
+        duration: const Duration(seconds: 4),
+      ),
+    );
   }
 
   Future<void> _openForm([Mentor? mentor]) async {
@@ -39,10 +44,18 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
       builder: (_) => MentorFormDialog(mentor: mentor),
     );
     if (result == null || !mounted) return;
-    setState(() => _store.saveMentor(result));
-    _showSnack(mentor == null
-        ? 'Mentor berhasil ditambahkan.'
-        : 'Data mentor berhasil diperbarui.');
+    try {
+      await _store.saveMentor(result);
+      if (!mounted) return;
+      setState(() {});
+      _showSnack(
+        mentor == null
+            ? 'Mentor berhasil ditambahkan.'
+            : 'Data mentor berhasil diperbarui.',
+      );
+    } catch (error) {
+      if (mounted) tampilkanErrorApi(context, error);
+    }
   }
 
   Future<void> _delete(Mentor mentor) async {
@@ -54,18 +67,18 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
     );
     if (!ok || !mounted) return;
     final removed = _store.removeMentor(mentor.id);
-    if (removed == null) return; // sudah terhapus (mis. tombol ditekan dua kali)
+    // Sudah terhapus (mis. tombol ditekan dua kali).
+    if (removed == null) return;
     setState(() {});
-    _showSnack(
-      'Mentor berhasil dihapus.',
-      action: SnackBarAction(
-        label: 'BATAL',
-        onPressed: () {
-          // Kembali ke posisi semula di List.
-          _store.restoreMentor(removed.index, removed.mentor);
-          if (mounted) setState(() {});
-        },
-      ),
+    tampilkanHapusDenganBatal(
+      context,
+      pesan: 'Mentor berhasil dihapus.',
+      hapusDiServer: () => MentorHttp.instance.hapus(mentor.id),
+      kembalikan: () {
+        // Kembali ke posisi semula di List.
+        _store.restoreMentor(removed.index, removed.mentor);
+        if (mounted) setState(() {});
+      },
     );
   }
 
@@ -83,8 +96,11 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
               const CircleAvatar(
                 radius: 32,
                 backgroundColor: AppColors.badgeBg,
-                child: Icon(Icons.co_present_rounded,
-                    color: AppColors.primary, size: 32),
+                child: Icon(
+                  Icons.co_present_rounded,
+                  color: AppColors.primary,
+                  size: 32,
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -97,11 +113,15 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(mentor.spesialisasi,
-                  style: const TextStyle(color: AppColors.primary)),
+              Text(
+                mentor.spesialisasi,
+                style: const TextStyle(color: AppColors.primary),
+              ),
               const SizedBox(height: 8),
-              Text('Mentor ID: ${mentor.id}',
-                  style: const TextStyle(color: AppColors.muted)),
+              Text(
+                'Mentor ID: ${mentor.id}',
+                style: const TextStyle(color: AppColors.muted),
+              ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
@@ -119,8 +139,6 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final list = _store.mentorList;
-
     return AppShell(
       title: 'Manajemen Data Mentor',
       currentRoute: Routes.adminMentor,
@@ -155,23 +173,31 @@ class _AdminMentorScreenState extends State<AdminMentorScreen> {
           ),
           const SizedBox(height: 16),
           Expanded(
-            child: ResponsiveList(
-              cardExtent: 200,
-              itemCount: list.length,
-              emptyMessage: 'Belum ada data mentor.',
-              itemBuilder: (context, index) {
-                final mentor = list[index];
-                return MentorCard(
-                  mentor: mentor,
-                  onTap: () => _showDetail(mentor),
-                  onEdit: () => _openForm(mentor),
-                  onDelete: () => _delete(mentor),
-                );
-              },
+            child: ApiLoader(
+              muat: _store.muatMentor,
+              builder: (context) => _daftar(),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _daftar() {
+    final list = _store.mentorList;
+    return ResponsiveList(
+      cardExtent: 200,
+      itemCount: list.length,
+      emptyMessage: 'Belum ada data mentor.',
+      itemBuilder: (context, index) {
+        final mentor = list[index];
+        return MentorCard(
+          mentor: mentor,
+          onTap: () => _showDetail(mentor),
+          onEdit: () => _openForm(mentor),
+          onDelete: () => _delete(mentor),
+        );
+      },
     );
   }
 }
