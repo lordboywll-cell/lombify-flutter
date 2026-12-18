@@ -3,6 +3,8 @@
 Aplikasi Flutter untuk mencari lomba, membentuk tim lomba (Team Matching), mengajukan bimbingan ke mentor, dan mengelola data lomba, mentor, mahasiswa, serta pengumuman.
 Tugas besar mata kuliah DPBB (Assessment 3).
 
+Judul studi kasus: **LOMBIFY**
+
 Repositori: https://github.com/lordboywll-cell/lombify-flutter
 
 ## Fitur
