@@ -55,13 +55,13 @@ Format lokasi: `file:baris`.
 | Ekspresi kondisional (`? :` atau `if` di list widget) | `? :` di lib/screens/team_screen.dart:44 dan lib/screens/login_screen.dart:42-47. `if` di dalam list widget: lib/screens/beranda_screen.dart:37, lib/screens/login_screen.dart:95 |
 | Interpolasi string | `'${entry.key} (${entry.value.length})'` lib/screens/beranda_screen.dart:46, `'${teams.length} tim tersedia'` lib/screens/team_screen.dart:99, `'Kategori: ${lomba.kategori}'` lib/screens/lomba_detail_screen.dart:49 |
 | Modular (models/, screens/, widgets/, utils/) | lib/models, lib/screens, lib/widgets, lib/utils, ditambah lib/services buat penyimpanan data. lib/main.dart cuma isi daftar route dan MaterialApp |
-| Struktur data linear | `List<Lomba>`, `List<Mentor>`, `List<Team>`, `List<Notifikasi>`, `List<AppUser>`, `List<PengajuanBimbingan>` di lib/services/data_store.dart:24-29. Ditampilkan pakai `ListView.builder` / `GridView.builder` (lib/widgets/responsive_list.dart). Tambah: `insert(0, ...)` lib/services/data_store.dart:242 dan :298. Hapus: `removeWhere` lib/services/data_store.dart:246, `removeAt` :306 |
-| Struktur data non-linear | `Map<String, List<Lomba>> lombaByKategori()` lib/services/data_store.dart:249-255, dipakai di Beranda buat ngelompokkin lomba per kategori (lib/screens/beranda_screen.dart:17, :42). Objek `Team` juga punya list di dalamnya: `List<String> kebutuhanSkill` lib/models/team.dart:19 |
+| Struktur data linear | `List<Lomba>`, `List<Mentor>`, `List<Team>`, `List<Notifikasi>`, `List<AppUser>`, `List<PengajuanBimbingan>` di lib/services/data_store.dart:38-43, diisi dari API Laravel. Ditampilkan pakai `ListView.builder` / `GridView.builder` (lib/widgets/responsive_list.dart). Hapus sementara di layar: `removeAt` lib/services/data_store.dart:153, :186, :212, :258, :307, dibalikin ke indeks semula kalau BATAL |
+| Struktur data non-linear | `Map<String, List<Lomba>> lombaByKategori()` lib/services/data_store.dart:126, dipakai di Beranda buat ngelompokkin lomba per kategori (lib/screens/beranda_screen.dart:17, :42). Objek `Team` juga punya list di dalamnya: `List<String> kebutuhanSkill` lib/models/team.dart:19 |
 
 ## Buat tanya jawab
 
 **Linear vs non-linear**
-- **Linear (`List<Team>`)**: data dijejer satu-satu dan diakses lewat indeks (`teamList[0]`, `teamList[1]`, dst). Pas tim dihapus terus BATAL, tim balik lagi ke indeks yang sama lewat `restoreTeam(index, team)` (lib/services/data_store.dart:311).
+- **Linear (`List<Team>`)**: data dijejer satu-satu dan diakses lewat indeks (`teamList[0]`, `teamList[1]`, dst). Pas tim dihapus terus BATAL, tim balik lagi ke indeks yang sama lewat `restoreTeam(index, team)` (lib/services/data_store.dart:189).
 - **Non-linear (`Map<String, List<Lomba>>`)**: data dikelompokkan pasangan **kunci → nilai**. Kuncinya kategori (misal `'Teknologi'`), nilainya list lomba di kategori itu. Diaksesnya lewat kunci (`map['Teknologi']`), bukan indeks. Bentuknya bersarang karena tiap nilainya list lagi.
 
 **Kenapa pakai TextFormField, bukan TextField?**
