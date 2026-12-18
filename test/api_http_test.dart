@@ -382,7 +382,7 @@ void main() {
         'created_at': '2026-12-15T12:00:00.000000Z',
       });
       expect(n.judul, 'Server maintenance malam ini');
-      expect(n.isi, 'Server maintenance malam ini');
+      expect(n.isi, isEmpty);
       expect(n.kategori, 'Info');
       expect(n.tanggal.day, 15);
     });

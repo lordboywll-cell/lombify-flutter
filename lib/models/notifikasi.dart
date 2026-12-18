@@ -30,9 +30,10 @@ class Notifikasi {
   factory Notifikasi.fromJson(Map<String, dynamic> json) {
     final pesan = bacaTeks(json['pesan']).trim();
     final pisah = pesan.indexOf('\n');
-    // Pengumuman satu baris (misalnya dibuat dari web PABW): judul = pesan.
+    // Pengumuman satu baris (misalnya dibuat dari web PABW) cuma punya judul,
+    // supaya teksnya tidak tampil dua kali di kartu.
     final judul = pisah < 0 ? pesan : pesan.substring(0, pisah).trim();
-    final isi = pisah < 0 ? pesan : pesan.substring(pisah + 1).trim();
+    final isi = pisah < 0 ? '' : pesan.substring(pisah + 1).trim();
     final tipe = bacaTeks(json['tipe']);
     return Notifikasi(
       id: bacaInt(json['id']),
